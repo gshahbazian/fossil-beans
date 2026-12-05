@@ -29,11 +29,12 @@ await test('retries rejected purges and transport exceptions before succeeding',
       {
         purge: async () => {
           attempts++
-          if (attempts === 1)
+          if (attempts === 1) {
             return {
               success: false,
               errors: [{ code: 429, message: 'Rate limited' }],
             }
+          }
           if (attempts === 2) throw new Error('Connection lost')
           return { success: true, errors: [] }
         },

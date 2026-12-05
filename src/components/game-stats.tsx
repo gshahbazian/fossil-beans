@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import PlayerDialog from '@/components/player-dialog'
-import { type HomeGame, type HomePlayerStat } from '@/lib/home-data'
+import type { HomeGame, HomePlayerStat } from '@/lib/home-data'
 import { useMountEffect } from '@/hooks/use-mount-effect'
 import StatsTable from '@/components/stats-table'
 import { usePostHog } from 'posthog-js/react'

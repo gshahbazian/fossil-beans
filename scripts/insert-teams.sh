@@ -1,11 +1,4 @@
 #!/usr/bin/env bash
-#
-# Seed the teams table.
-#
-# Usage:
-#   ./scripts/insert-teams.sh --local
-#   ./scripts/insert-teams.sh --remote
-#
 set -euo pipefail
 
 TARGET="${1:---local}"

@@ -12,10 +12,6 @@ const INSERT_GAMES_PATH = '/api/insert-games'
 const POSTHOG_INGEST_PATH = '/ingest'
 const POSTHOG_INGEST_ORIGIN = 'https://us.i.posthog.com'
 
-// Edge caching is handled by Cloudflare's native Workers Cache (enabled via
-// `cache` in wrangler.jsonc). It sits in front of this Worker and serves cached
-// responses without running the Worker. Every response must therefore either
-// provide an intentional cache policy or explicitly opt out of caching.
 export default {
   async fetch(
     request: Request,
@@ -66,9 +62,6 @@ function handlePostHogIngest(request: Request, requestUrl: URL) {
   const headers = new Headers(request.headers)
   headers.delete('cookie')
 
-  // Forward the real client IP so PostHog derives geolocation from the visitor
-  // rather than from Cloudflare's egress address. Cloudflare sets
-  // `CF-Connecting-IP` on the inbound request; PostHog reads `X-Forwarded-For`.
   const clientIp = request.headers.get('cf-connecting-ip')
   if (clientIp) {
     headers.set('x-forwarded-for', clientIp)

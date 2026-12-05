@@ -1,6 +1,5 @@
 type PurgeCache = Pick<CacheContext, 'purge'>
 
-/** A successful mutation is not complete until its entrypoint cache is purged. */
 export async function updateAndPurge<T>(
   update: () => Promise<T>,
   cache: PurgeCache | undefined
@@ -8,9 +7,9 @@ export async function updateAndPurge<T>(
   const result = await update()
   try {
     await purgeSiteCache(cache)
-  } catch (cause) {
+  } catch (error) {
     throw new Error('Data was updated, but cache invalidation failed', {
-      cause,
+      cause: error,
     })
   }
   return { ...result, purged: true as const }
@@ -18,14 +17,18 @@ export async function updateAndPurge<T>(
 
 export async function purgeSiteCache(
   cache: PurgeCache | undefined,
-  wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+  wait = (ms: number) =>
+    new Promise<void>((resolve) => {
+      setTimeout(resolve, ms)
+    })
 ): Promise<true> {
   for (let attempt = 1; attempt <= 3; attempt++) {
     try {
-      if (!cache)
+      if (!cache) {
         throw new Error(
           'Worker cache API is unavailable on this execution context'
         )
+      }
       const result = await cache.purge({ purgeEverything: true })
       if (!result.success) {
         throw new Error(
@@ -37,10 +40,15 @@ export async function purgeSiteCache(
         entrypoint: 'default',
       })
       return true
-    } catch (cause) {
-      console.error('Worker cache purge attempt failed', { attempt, cause })
+    } catch (error) {
+      console.error('Worker cache purge attempt failed', {
+        attempt,
+        cause: error,
+      })
       if (attempt === 3) {
-        throw new Error('Worker cache purge failed after 3 attempts', { cause })
+        throw new Error('Worker cache purge failed after 3 attempts', {
+          cause: error,
+        })
       }
       await wait(250 * attempt)
     }

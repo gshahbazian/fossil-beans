@@ -1,6 +1,6 @@
 import { getDb } from '@/server/db/index'
 import { games, playerStats } from '@/server/db/schema'
-import { type HomeGame } from '@/lib/home-data'
+import type { HomeGame } from '@/lib/home-data'
 import { eq, desc, asc, gt } from 'drizzle-orm'
 
 export async function getPSTDateOfLatestGame() {

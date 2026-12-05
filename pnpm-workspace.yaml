@@ -5,9 +5,7 @@ allowBuilds:
   protobufjs: true
   sharp: true
   workerd: true
-# Keep the default 24-hour delay strict for future updates.
 minimumReleaseAge: 1440
-# Allow only these versions for the TanStack Start stable release.
 minimumReleaseAgeExclude:
   - '@tanstack/react-start-rsc@0.1.63'
   - '@tanstack/react-start-server@1.167.50'

@@ -24,11 +24,6 @@ type LeagueGameLog = z.infer<typeof leagueGameLogSchema>
 
 const gameIdSchema = z.string()
 
-/**
- * Fetch the unique NBA game IDs played on a given PST date (YYYY-MM-DD) from
- * the league game log. Shared by the Worker insert job and the standalone
- * `scripts/get-game-ids.ts` seeding script.
- */
 export async function fetchGameIdsForDate(
   date: string,
   options: { baseUrl?: string; timeoutMs?: number } = {}
@@ -61,11 +56,6 @@ export async function fetchGameIdsForDate(
   return parseGameIds(data)
 }
 
-/**
- * NBA season label (e.g. "2025-26") for a PST calendar date. A season that
- * starts in October of year Y is labelled `${Y}-${(Y + 1) % 100}`, so dates
- * in Jan–Sep belong to the season that started the previous October.
- */
 export function getNbaSeason(date: string) {
   const [year, month] = date.split('-').map(Number)
   const startYear = month >= 10 ? year : year - 1

@@ -13,7 +13,6 @@ const DEFAULT_TEAM_COLORS: TeamColors = {
 }
 
 const TEAM_COLORS = new Map<string, TeamColors>([
-  // Eastern Conference
   [
     'ATL',
     {
@@ -150,7 +149,6 @@ const TEAM_COLORS = new Map<string, TeamColors>([
     },
   ],
 
-  // Western Conference
   [
     'DAL',
     {
@@ -306,9 +304,10 @@ function adjustForDarkMode(color: string): string {
   const chroma = Number(match[2])
   const hue = Number(match[3])
 
-  if (isNaN(lightness) || isNaN(chroma) || isNaN(hue)) return color
+  if (Number.isNaN(lightness) || Number.isNaN(chroma) || Number.isNaN(hue)) {
+    return color
+  }
 
-  // For dark purples and blues (hue between 240-300), reduce chroma and increase lightness
   if (hue >= 240 && hue <= 300) {
     return `oklch(${Math.min(lightness + 0.2, 0.9)} ${Math.max(chroma - 0.05, 0.1)} ${hue})`
   }

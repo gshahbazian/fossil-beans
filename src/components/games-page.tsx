@@ -1,5 +1,5 @@
 import GameStats from '@/components/game-stats'
-import { type HomeGame } from '@/lib/home-data'
+import type { HomeGame } from '@/lib/home-data'
 import { formatPstShortDate } from '@/lib/format-date'
 
 export default function GamesPage({

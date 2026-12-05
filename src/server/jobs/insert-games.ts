@@ -406,8 +406,8 @@ function parseMinutesToSeconds(iso: string | undefined | null) {
   const match = iso.match(/^PT(?:(\d+)M)?(?:([\d.]+)S)?$/)
   if (!match) return 0
 
-  const minutes = match[1] ? parseInt(match[1], 10) : 0
-  const seconds = match[2] ? Math.round(parseFloat(match[2])) : 0
+  const minutes = match[1] ? Number.parseInt(match[1], 10) : 0
+  const seconds = match[2] ? Math.round(Number.parseFloat(match[2])) : 0
   return minutes * 60 + seconds
 }
 

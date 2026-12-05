@@ -54,10 +54,52 @@ Sharable NBA box scores.
    ./scripts/insert-games.sh --local 2025-01-15
    ```
 
+Copy `.env.example` to `.env` to configure Vite's PostHog integration. An
+empty `VITE_POSTHOG_KEY` disables analytics. The Cloudflare account ID, D1
+database ID, and D1 API token are only needed to run `pnpm db:studio` against
+remote D1.
+
+### Checks
+
+```sh
+pnpm format:check
+pnpm build
+pnpm check
+pnpm exec tsx --test tests/cache-purge.test.ts
+```
+
+CI reads the Node version from `.node-version` and pnpm from the
+`packageManager` field in `package.json`. The install hook generates
+`worker-configuration.d.ts`. Build before running `pnpm check` in a fresh
+checkout so TanStack Start generates `src/routeTree.gen.ts`. The check
+regenerates Worker types, runs TypeScript, and runs type-aware Oxlint.
+
+The [Cloudflare Oxlint preset](https://github.com/cloudflare/oxlint-config)
+supplies the shared rules. The TanStack Router plugin still checks route
+property order and parameter names. The preset keeps the hooks dependency
+check and adds the rules-of-hooks check. It drops the former blanket React
+and JSX accessibility correctness coverage, including
+`react/void-use-memo`, `jsx-a11y/anchor-is-valid`, and the ARIA correctness
+rules. It still checks image alt text.
+
+Local lint settings allow short guard clauses and square-bracket array
+types. The game ID script uses stderr for usage errors, and the Worker
+uses console logging for imports and cache operations. Drizzle Studio
+validates its remote connection settings when used, so the Drizzle config
+can also load for local schema generation without those credentials. The
+D1 initializer passes the full Drizzle schema as a namespace, and the
+root route uses `utf-8` in its HTML metadata.
+
+The dependency release-age policy requires a 24-hour delay. The exact
+version exceptions in `pnpm-workspace.yaml` were added for the TanStack
+Start stable release.
+
 ## Deploying to Cloudflare
 
 This app deploys as a Cloudflare Worker with static assets and a D1 database.
 Wrangler creates the Worker on the first deployment.
+The Worker's compatibility date enables Node.js compatibility without
+explicit `nodejs_compat` or `nodejs_compat_v2` flags.
 
 ### One-time setup
 
@@ -77,8 +119,9 @@ Wrangler creates the Worker on the first deployment.
    pnpm exec wrangler secret put PURGE_SECRET
    ```
 
-   Keep this value available for remote seed commands. It intentionally does
-   not live in `wrangler.jsonc`.
+   Keep this value available for remote seed commands. Keep it out of
+   `wrangler.jsonc` because a plaintext variable can overwrite the deployed
+   secret.
 
 3. Initialize the production database:
 
@@ -138,7 +181,27 @@ PURGE_SECRET=<same-secret-you-put-in-cloudflare> \
 | `pnpm seed:teams:remote` | Insert the 30 NBA teams into remote D1               |
 | `pnpm seed:games:local`  | Fetch and insert NBA games for today (local D1)      |
 | `pnpm seed:games:remote` | Fetch and insert NBA games for today (remote D1)     |
-| `pnpm check`             | Type-check                                           |
+| `pnpm check`             | Generate Worker types, type-check, and lint          |
+
+## Implementation notes
+
+- When adding a TanStack page route, update the path allowlist in
+  `src/server/request-routing.ts` so the Worker forwards the request to the
+  router.
+- The Worker import job and `scripts/get-game-ids.ts` share the league game
+  log lookup. It uses Pacific Standard Time dates and treats October as the
+  start of the NBA season when deriving labels such as `2025-26`.
+- PostHog initializes through the mount-only `useMountEffect` hook. Its
+  pinned defaults track initial pageviews, History API navigation, and
+  page leaves. They also strip URL fragments, load external scripts in the
+  document head to avoid interfering with hydration, and prefer the shared
+  cookie over stale localStorage identity. The Worker forwards
+  `CF-Connecting-IP` as `X-Forwarded-For` so PostHog uses the visitor's IP
+  for geolocation.
+- Dark-mode team colors increase lightness and reduce chroma for OKLCH hues
+  between 240 and 300 degrees to make dark blues and purples more legible.
+  The `smooth-shadow-ring-lg` CSS utility comes from
+  [shadow.floriankiem.com](https://shadow.floriankiem.com).
 
 ## Caching
 
@@ -196,7 +259,8 @@ propagation.
 Purges provide immediate freshness when successful; the 30-minute edge TTL is
 the fallback if a purge fails. This bounds caching after database updates, not
 the age of upstream scores: the scheduled import runs every 10 minutes from
-3:00pm through 1:30am PST.
+3:00pm through 1:30am PST (23:00–09:30 UTC). The cron uses fixed UTC hours, so
+it runs one hour later on the local clock during daylight saving time.
 
 - Local dev: `PURGE_URL` and `PURGE_SECRET` default to
   `http://localhost:3000` and `local-dev-purge-secret` (the value in

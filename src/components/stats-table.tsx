@@ -7,7 +7,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { type HomePlayerStat } from '@/lib/home-data'
+import type { HomePlayerStat } from '@/lib/home-data'
 import {
   Tooltip,
   TooltipContent,

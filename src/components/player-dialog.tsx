@@ -5,11 +5,11 @@ import {
   DialogDescription,
   DialogTitle,
 } from '@/components/ui/dialog'
-import {
-  type HomeGame,
-  type HomePlayer,
-  type HomePlayerStat,
-  type HomeTeam,
+import type {
+  HomeGame,
+  HomePlayer,
+  HomePlayerStat,
+  HomeTeam,
 } from '@/lib/home-data'
 import { trimIntervalToMinsSecs } from '@/lib/trim-interval'
 import { formatShootingPercentage } from '@/lib/format-percentage'

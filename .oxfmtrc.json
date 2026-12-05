@@ -8,5 +8,15 @@
   "printWidth": 80,
   "sortPackageJson": true,
   "sortTailwindcss": {},
-  "ignorePatterns": [".agents/"]
+  "ignorePatterns": [
+    ".agents/",
+    "/.output/",
+    "/.tanstack/",
+    "/.wrangler/",
+    "/dist/",
+    "/drizzle/",
+    "/pnpm-lock.yaml",
+    "/src/routeTree.gen.ts",
+    "/worker-configuration.d.ts"
+  ]
 }

@@ -1,26 +1,4 @@
 #!/usr/bin/env bash
-#
-# Fetch NBA box scores for today or a specific date and ask the Worker to
-# upsert them into D1 through the same Drizzle path used by the cron job.
-#
-# Usage:
-#   ./scripts/insert-games.sh --local
-#   ./scripts/insert-games.sh --remote
-#   ./scripts/insert-games.sh --local 2025-01-15
-#   ./scripts/insert-games.sh --remote 2025-01-15
-#
-# This calls POST /api/insert-games. The endpoint writes to D1 and purges the
-# cached home page when it succeeds.
-#
-# Env vars:
-#   PURGE_URL     base URL of the running Worker/app
-#   PURGE_SECRET  bearer token matching the PURGE_SECRET worker var/secret
-#
-# For --remote you'll usually want:
-#   PURGE_URL=https://your-deploy.example.com \
-#   PURGE_SECRET=$(op read ...) \
-#   ./scripts/insert-games.sh --remote
-#
 set -euo pipefail
 
 TARGET="${1:---local}"
