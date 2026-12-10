@@ -7,8 +7,10 @@
 /src/routeTree.gen.ts
 
 /.wrangler
-/.dev.vars
 /worker-configuration.d.ts
+/.cloudflare
+/.dev.vars*
+!/.dev.vars.example
 
 .DS_Store
 *.pem

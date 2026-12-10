@@ -8,6 +8,7 @@ export default defineConfig({
     ...cloudflare.ignorePatterns,
     '/.output/',
     '/.tanstack/',
+    '/.cloudflare/',
     '/.wrangler/',
     '/dist/',
     '/drizzle/',

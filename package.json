@@ -4,18 +4,18 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite dev",
-    "build": "vite build",
+    "dev": "cf dev",
+    "build": "cf build",
     "preview": "vite preview",
-    "deploy": "vite build && wrangler deploy",
+    "deploy": "cf deploy",
     "check": "pnpm cf-typegen && tsc --noEmit && oxlint",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
-    "cf-typegen": "wrangler types --env-file /dev/null",
+    "cf-typegen": "cf workers types",
     "postinstall": "pnpm run cf-typegen",
     "db:generate": "drizzle-kit generate",
-    "db:migrate:local": "wrangler d1 migrations apply fossil-beans --local",
-    "db:migrate:remote": "wrangler d1 migrations apply fossil-beans --remote",
+    "db:migrate:local": "bash scripts/d1.sh --local migrate",
+    "db:migrate:remote": "bash scripts/d1.sh --remote migrate",
     "db:studio": "drizzle-kit studio",
     "seed:teams:local": "./scripts/insert-teams.sh --local",
     "seed:teams:remote": "./scripts/insert-teams.sh --remote",
@@ -42,7 +42,7 @@
   },
   "devDependencies": {
     "@cloudflare/oxlint-config": "^0.2.0",
-    "@cloudflare/vite-plugin": "^1.70.2",
+    "@cloudflare/vite-plugin": "^2.0.1",
     "@oxlint/plugins": "1.96.0",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/eslint-plugin-router": "^1.162.0",
@@ -50,6 +50,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "cf": "^1.0.0",
     "drizzle-kit": "^0.31.11",
     "oxfmt": "^0.81.0",
     "oxlint": "^1.96.0",
@@ -58,8 +59,7 @@
     "tsrs": "7.1.0-beta.tsrs9",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
-    "vite": "^8.4.1",
-    "wrangler": "^4.170.0"
+    "vite": "^8.4.1"
   },
   "packageManager": "pnpm@12.11.2"
 }

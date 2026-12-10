@@ -22,7 +22,13 @@
     "**/*.ts",
     "**/*.tsx",
     "src/routeTree.gen.ts",
-    "worker-configuration.d.ts"
+    ".cloudflare/types"
   ],
-  "exclude": ["node_modules", "dist", ".output", ".wrangler"]
+  "exclude": [
+    "node_modules",
+    "dist",
+    ".output",
+    ".wrangler",
+    "worker-configuration.d.ts"
+  ]
 }

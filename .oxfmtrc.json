@@ -12,6 +12,7 @@
     ".agents/",
     "/.output/",
     "/.tanstack/",
+    "/.cloudflare/",
     "/.wrangler/",
     "/dist/",
     "/drizzle/",

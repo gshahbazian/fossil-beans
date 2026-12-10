@@ -29,8 +29,9 @@ Sharable NBA box scores.
    pnpm db:migrate:local
    ```
 
-   This uses the binding configured in `wrangler.jsonc` (name `fossil-beans`,
-   binding `DB`) and stores data under `.wrangler/`.
+   This uses the `DB` binding in `cloudflare.config.ts` and stores data under
+   `.cloudflare/state/`. Existing local data under `.wrangler/` stays there.
+   These steps initialize a fresh local database.
 
 3. Seed teams:
 
@@ -70,7 +71,7 @@ pnpm exec tsx --test tests/cache-purge.test.ts
 
 CI reads the Node version from `.node-version` and pnpm from the
 `packageManager` field in `package.json`. The install hook generates
-`worker-configuration.d.ts`. Build before running `pnpm check` in a fresh
+`.cloudflare/types/index.d.ts`. Build before running `pnpm check` in a fresh
 checkout so TanStack Start generates `src/routeTree.gen.ts`. The check
 regenerates Worker types, runs TypeScript, and runs type-aware Oxlint.
 
@@ -97,60 +98,66 @@ Start stable release.
 ## Deploying to Cloudflare
 
 This app deploys as a Cloudflare Worker with static assets and a D1 database.
-Wrangler creates the Worker on the first deployment.
+The Cloudflare CLI creates the Worker on the first deployment.
 The Worker's compatibility date enables Node.js compatibility without
 explicit `nodejs_compat` or `nodejs_compat_v2` flags.
 
 ### One-time setup
 
-1. Authenticate Wrangler and create the production database:
+1. Authenticate the Cloudflare CLI and create a D1 database for a new
+   deployment.
 
    ```sh
-   pnpm exec wrangler login
-   pnpm exec wrangler d1 create fossil-beans
+   pnpm exec cf auth login
+   pnpm exec cf d1 create --name fossil-beans
    ```
 
-   Copy the returned `database_id` into `d1_databases[0].database_id` in
-   `wrangler.jsonc`.
+   Set `worker.env.DB`'s database ID in `cloudflare.config.ts` to the returned
+   ID. The existing Fossil Beans deployment already has a database.
 
-2. Set a random secret for the game-insert and cache-purge endpoints:
-
-   ```sh
-   pnpm exec wrangler secret put PURGE_SECRET
-   ```
-
-   Keep this value available for remote seed commands. Keep it out of
-   `wrangler.jsonc` because a plaintext variable can overwrite the deployed
-   secret.
-
-3. Initialize the production database:
+2. Initialize the production database.
 
    ```sh
    pnpm db:migrate:remote
    pnpm seed:teams:remote
    ```
 
+3. For the first deployment, create an untracked secrets file such as
+   `.env.production.local` containing a random `PURGE_SECRET`, then deploy
+   with that file.
+
+   ```sh
+   pnpm run deploy --secrets-file .env.production.local
+   ```
+
+   Keep the value available for remote seed commands.
+
 ### Deploy a release
 
 Run checks, apply pending migrations, then deploy:
 
 ```sh
+pnpm build
 pnpm check
 pnpm db:migrate:remote
-pnpm deploy
+pnpm run deploy
 ```
 
-`pnpm deploy` builds the Worker and client assets, then uploads both with
-Wrangler. If PostHog is enabled, provide `VITE_POSTHOG_KEY` in `.env` during the
+To verify a build without publishing it, run `pnpm run deploy --dry-run`.
+Use the explicit `run` form when passing deployment flags, since pnpm's
+`deploy` command can consume them.
+
+`pnpm run deploy` builds the Worker and client assets, then uploads both with
+`cf deploy`. If PostHog is enabled, provide `VITE_POSTHOG_KEY` in `.env` during the
 build; Vite embeds it in the client bundle.
 
 Every deployed Worker version starts with a fresh HTML cache. Browsers must
 revalidate HTML on each visit, so they receive the deployed version's page and
 matching client assets. The first request fills the new version's edge cache;
 no post-deploy purge command or extra deployment secret is needed. This also
-applies to deployments run directly through Wrangler or Cloudflare Builds.
+applies to deployments run through Cloudflare Builds.
 
-Wrangler prints the deployed Worker URL. Seed games through that Worker so the
+The Cloudflare CLI prints the deployed Worker URL. Seed games through that Worker so the
 home-page cache is purged after the database update:
 
 ```sh
@@ -171,9 +178,9 @@ PURGE_SECRET=<same-secret-you-put-in-cloudflare> \
 
 | Script                   | What it does                                         |
 | ------------------------ | ---------------------------------------------------- |
-| `pnpm dev`               | Run Vite dev server with Cloudflare bindings         |
+| `pnpm dev`               | Run the local Worker and Vite dev server             |
 | `pnpm build`             | Build the Worker and client bundle                   |
-| `pnpm deploy`            | Build and push to Cloudflare                         |
+| `pnpm run deploy`        | Build and push to Cloudflare                         |
 | `pnpm db:migrate:local`  | Apply migrations to local D1                         |
 | `pnpm db:migrate:remote` | Apply migrations to remote D1                        |
 | `pnpm db:generate`       | Generate a new drizzle migration from schema changes |
@@ -207,7 +214,7 @@ PURGE_SECRET=<same-secret-you-put-in-cloudflare> \
 
 The home route is server-rendered and cached at the Cloudflare edge by the
 native [Workers Cache](https://blog.cloudflare.com/workers-cache/), enabled with
-`"cache": { "enabled": true }` in `wrangler.jsonc`. The flow:
+`worker.cache.enabled` in `cloudflare.config.ts`. The flow:
 
 1. A request for `/` hits Cloudflare's cache _in front of_ the worker.
 2. On a hit, Cloudflare returns the cached HTML **without running the worker**
@@ -221,7 +228,7 @@ native [Workers Cache](https://blog.cloudflare.com/workers-cache/), enabled with
      revalidation. It does not serve stale HTML during refreshes or errors.
      A failed purge therefore cannot keep an old score cached for days.
 
-`cache.cross_version_cache` is explicitly `false`: Cloudflare includes the
+`worker.cache.crossVersionCache` is explicitly `false`: Cloudflare includes the
 Worker version in its cache key, so stale HTML from a previous deployment is
 never reused by a new version. The edge TTL applies only within
 that version. See [Cloudflare's cross-version caching documentation](https://developers.cloudflare.com/workers/cache/configuration/#cross-version-caching).
@@ -268,8 +275,10 @@ it runs one hour later on the local clock during daylight saving time.
   `pnpm seed:games:local`. (The local miniflare runtime may not implement
   `ctx.cache.purge`; imports then write data but return an invalidation error
   rather than claiming success.)
-- Production: set the secret with `wrangler secret put PURGE_SECRET` (it is not
-  declared in `wrangler.jsonc`, so it is never overwritten on deploy), then run
+- Production uses the deployed `PURGE_SECRET`. To update it on an existing
+  Worker, pipe the new value to
+  `pnpm exec cf workers secrets update PURGE_SECRET --worker fossil-beans --type secret_text`.
+  Use the deployed value when running
   the seed script with `PURGE_URL=https://your-host PURGE_SECRET=...`.
 
 You can also manually purge from anywhere:
