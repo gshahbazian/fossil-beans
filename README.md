@@ -210,6 +210,22 @@ PURGE_SECRET=<same-secret-you-put-in-cloudflare> \
   The `smooth-shadow-ring-lg` CSS utility comes from
   [shadow.floriankiem.com](https://shadow.floriankiem.com).
 
+## Data retention
+
+A nightly cron at 10:00 UTC (2:00am PST, after the last scheduled import)
+deletes games more than 7 days older than the latest game date in the database.
+Their `player_stats` rows are removed by the foreign key cascade; `players` and
+`teams` are kept. The cutoff is relative to the latest game rather than today,
+so the most recent day of games survives breaks and the offseason.
+
+- The schedule in `cloudflare.config.ts` must match `DELETE_OLD_GAMES_CRON` in
+  `src/server/jobs/delete-old-games.ts`. The Worker uses it to tell the cleanup
+  apart from imports, and any unmatched schedule runs an import.
+- The cleanup does not purge the edge cache because the home page only shows the
+  latest day, which is never deleted.
+- Games older than the cutoff that are imported manually are deleted on the next
+  nightly run.
+
 ## Caching
 
 The home route is server-rendered and cached at the Cloudflare edge by the

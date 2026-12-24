@@ -27,6 +27,9 @@ export default defineConfig({
       triggers.scheduled({
         schedule: '0,10,20,30 9 * * *',
       }),
+      triggers.scheduled({
+        schedule: '0 10 * * *',
+      }),
     ],
     env: {
       NBA_GAME_LOG_URL: bindings.text(

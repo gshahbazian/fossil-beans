@@ -2,6 +2,10 @@ import {
   createStartHandler,
   defaultStreamHandler,
 } from '@tanstack/react-start/server'
+import {
+  DELETE_OLD_GAMES_CRON,
+  deleteOldGames,
+} from './server/jobs/delete-old-games'
 import { insertGames } from './server/jobs/insert-games'
 import { purgeSiteCache, updateAndPurge } from './server/cache-purge'
 import { getUnknownRouteResponse } from './server/request-routing'
@@ -52,7 +56,12 @@ export default {
     workerEnv: Cloudflare.Env,
     ctx: ExecutionContext
   ) {
-    await handleScheduled(controller, workerEnv, ctx.cache)
+    if (controller.cron === DELETE_OLD_GAMES_CRON) {
+      await handleScheduledDelete(controller, workerEnv)
+      return
+    }
+
+    await handleScheduledInsert(controller, workerEnv, ctx.cache)
   },
 } satisfies ExportedHandler<Cloudflare.Env>
 
@@ -173,7 +182,25 @@ function getUnauthorizedResponse(request: Request, workerEnv: Cloudflare.Env) {
   }
 }
 
-async function handleScheduled(
+async function handleScheduledDelete(
+  controller: ScheduledController,
+  workerEnv: Cloudflare.Env
+) {
+  try {
+    console.log('Scheduled old game delete started', {
+      cron: controller.cron,
+      scheduledTime: getScheduledTime(controller),
+    })
+
+    const result = await deleteOldGames(workerEnv)
+    console.log('Scheduled old game delete completed', result)
+  } catch (error) {
+    console.error('Scheduled old game delete failed', error)
+    throw error
+  }
+}
+
+async function handleScheduledInsert(
   controller: ScheduledController,
   workerEnv: Cloudflare.Env,
   cache: CacheContext | undefined
